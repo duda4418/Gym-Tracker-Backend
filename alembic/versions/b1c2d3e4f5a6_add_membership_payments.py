@@ -1,4 +1,4 @@
-"""add membership payments
+"""add membership payments and rename exercise types
 
 Revision ID: b1c2d3e4f5a6
 Revises: c8e4a6d1f3b7
@@ -35,7 +35,29 @@ def upgrade() -> None:
     )
     op.create_index("ix_membership_payments_user_id", "membership_payments", ["user_id"])
 
+    # Exercise types as production has them since this revision:
+    # 'body weight' -> 'body_weight', plus 'timer' for duration-based catalog types.
+    op.drop_constraint("ck_exercises_exercise_type", "exercises", type_="check")
+    op.execute("UPDATE exercises SET exercise_type = 'body_weight' WHERE exercise_type = 'body weight'")
+    op.execute(
+        "UPDATE exercises SET exercise_type = 'timer' "
+        "WHERE type IN ('duration', 'distance_duration', 'floors_duration', 'steps_duration')"
+    )
+    op.execute("UPDATE exercises SET exercise_type = 'negative' WHERE type = 'bodyweight_assisted'")
+    op.create_check_constraint(
+        "ck_exercises_exercise_type",
+        "exercises",
+        "exercise_type IN ('body_weight', 'weighted', 'negative', 'timer')",
+    )
+
 
 def downgrade() -> None:
+    op.drop_constraint("ck_exercises_exercise_type", "exercises", type_="check")
+    op.execute("UPDATE exercises SET exercise_type = 'body weight' WHERE exercise_type IN ('body_weight', 'timer')")
+    op.create_check_constraint(
+        "ck_exercises_exercise_type",
+        "exercises",
+        "exercise_type IN ('body weight', 'weighted', 'negative')",
+    )
     op.drop_index("ix_membership_payments_user_id", table_name="membership_payments")
     op.drop_table("membership_payments")

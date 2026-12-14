@@ -12,6 +12,7 @@ from uuid import uuid4
 if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from app.utils.enums.exercises import ExerciseType
 from app.db.database import session_scope
 from app.db.models.exercise_secondary_muscles import ExerciseSecondaryMuscle
 from app.db.models.exercises import Exercise
@@ -148,8 +149,19 @@ def _catalog_display_name(name: str, is_external_catalog: bool) -> str:
     return name.replace("Lever", "Machine") if is_external_catalog else name
 
 
+_WEIGHTED_CATALOG_TYPES = {"weight_reps", "bodyweight_weighted", "short_distance_weight"}
+_NEGATIVE_CATALOG_TYPES = {"bodyweight_assisted"}
+_TIMER_CATALOG_TYPES = {"duration", "distance_duration", "floors_duration", "steps_duration"}
+
+
 def _exercise_type(catalog_type: str | None) -> str:
-    return "weighted" if catalog_type in {"weight_reps", "bodyweight_weighted", "short_distance_weight"} else "body weight"
+    if catalog_type in _WEIGHTED_CATALOG_TYPES:
+        return ExerciseType.WEIGHTED.value
+    if catalog_type in _NEGATIVE_CATALOG_TYPES:
+        return ExerciseType.NEGATIVE.value
+    if catalog_type in _TIMER_CATALOG_TYPES:
+        return ExerciseType.TIMER.value
+    return ExerciseType.BODY_WEIGHT.value
 
 
 def _catalog_rest_time(name: str, primary_muscle: str) -> int:
@@ -447,7 +459,9 @@ def _upsert_exercise(
     exercise.thumbnail_url = exercise_seed.thumbnail_url
     exercise.video_url = exercise_seed.video_url
     exercise.equipment = exercise_seed.equipment
-    exercise.exercise_type = _exercise_type(exercise_seed.catalog_type)
+    # Keep a type that was already set (it may have been changed by hand); only fill it in when missing.
+    if exercise.exercise_type not in {item.value for item in ExerciseType}:
+        exercise.exercise_type = _exercise_type(exercise_seed.catalog_type)
     exercise.rest_time = _catalog_rest_time(exercise_seed.name, exercise_seed.primary_muscle)
     exercise.muscle_id = primary_muscle.id
     if previous_name != exercise.name:

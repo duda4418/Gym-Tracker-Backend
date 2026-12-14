@@ -9,7 +9,7 @@ class Exercise(Base):
     __tablename__ = "exercises"
     __table_args__ = (
         CheckConstraint(
-            "exercise_type IN ('body weight', 'weighted', 'negative')",
+            "exercise_type IN ('body_weight', 'weighted', 'negative', 'timer')",
             name="ck_exercises_exercise_type",
         ),
     )
