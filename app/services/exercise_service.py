@@ -23,7 +23,7 @@ class ExerciseService:
         self.user_repo = user_repo
         self.favorite_repo = favorite_repo
 
-    def _to_response(self, exercise, primary_muscle_name: str, favourite: bool | None = None) -> ExerciseResponse:
+    def _to_response(self, exercise, primary_muscle_name: str, favourite: bool = False) -> ExerciseResponse:
         secondary_names = [
             self.muscle_repo.get_name_by_id(sm.muscle_id)
             for sm in self.exercise_repo.list_secondary_links(exercise.id)
@@ -47,16 +47,16 @@ class ExerciseService:
             equipment=exercise.equipment,
             exercise_type=exercise.exercise_type,
             rest_time=exercise.rest_time,
-            favourite=exercise.favourite if favourite is None else favourite,
+            favourite=favourite,
             primary_muscle=primary_muscle_name,
             secondary_muscles=secondary_names,
         )
 
-    async def list_exercises(self) -> list[ExerciseResponse]:
-        exercises = self.exercise_repo.list_all()
+    async def list_exercises(self, user_id=None) -> list[ExerciseResponse]:
+        rows = self.exercise_repo.list_with_favourite(user_id)
         return [
-            self._to_response(exercise, self.muscle_repo.get_name_by_id(exercise.muscle_id))
-            for exercise in exercises
+            self._to_response(exercise, self.muscle_repo.get_name_by_id(exercise.muscle_id), favourite=favourite)
+            for exercise, favourite in rows
         ]
 
     async def list_exercises_by_muscle(self, muscle_id, user_id) -> list[ExerciseResponse]:
@@ -68,14 +68,10 @@ class ExerciseService:
         if not muscle:
             raise HTTPException(status_code=404, detail="Muscle not found")
 
-        exercises = self.exercise_repo.list_by_primary_muscle(muscle_id)
-        favorite_exercise_ids = {fav.exercise_id for fav in self.favorite_repo.list_for_user(user.id)}
-        sorted_exercises = sorted(exercises, key=lambda item: item.id not in favorite_exercise_ids)
+        rows = self.exercise_repo.list_with_favourite(user.id, muscle_id=muscle_id)
+        rows.sort(key=lambda row: not row[1])  # liked exercises first
 
-        return [
-            self._to_response(exercise, muscle.name, favourite=exercise.id in favorite_exercise_ids)
-            for exercise in sorted_exercises
-        ]
+        return [self._to_response(exercise, muscle.name, favourite=favourite) for exercise, favourite in rows]
 
     async def create_exercise(self, data: ExerciseCreate) -> ExerciseResponse:
         primary_muscle = self.muscle_repo.get_by_id(data.muscle_id)
@@ -96,13 +92,16 @@ class ExerciseService:
         self.exercise_repo.session.commit()
         return self._to_response(exercise, primary_muscle.name)
 
-    async def update_exercise(self, exercise_id, data: ExerciseUpdate) -> ExerciseResponse:
+    async def update_exercise(self, exercise_id, data: ExerciseUpdate, user_id=None) -> ExerciseResponse:
         exercise = self.exercise_repo.get_by_id(exercise_id)
         if not exercise:
             raise HTTPException(status_code=404, detail="Exercise not found")
 
-        changes = data.model_dump(exclude_unset=True, exclude={"secondary_muscles"})
-        for required_field in ("name", "exercise_type", "rest_time", "favourite", "muscle_id"):
+        changes = data.model_dump(exclude_unset=True, exclude={"secondary_muscles", "favourite", "favorite"})
+        liked = data.favorite if "favorite" in data.model_fields_set else data.favourite
+        if ("favorite" in data.model_fields_set or "favourite" in data.model_fields_set) and liked is None:
+            raise HTTPException(status_code=400, detail="favorite cannot be null")
+        for required_field in ("name", "exercise_type", "rest_time", "muscle_id"):
             if required_field in changes and changes[required_field] is None:
                 raise HTTPException(status_code=400, detail=f"{required_field} cannot be null")
 
@@ -127,8 +126,18 @@ class ExerciseService:
         self.exercise_repo.update(exercise, changes)
         if secondary_muscle_ids is not None:
             self.exercise_repo.replace_secondary_muscles(exercise.id, secondary_muscle_ids)
+        if liked is not None and user_id is not None:
+            if liked:
+                self.favorite_repo.add(user_id, exercise.id, commit=False)
+            else:
+                self.favorite_repo.remove(user_id, exercise.id, commit=False)
         self.exercise_repo.session.commit()
-        return self._to_response(exercise, primary_muscle.name)
+
+        favourite = (
+            user_id is not None
+            and self.favorite_repo.get_by_user_and_exercise(user_id, exercise.id) is not None
+        )
+        return self._to_response(exercise, primary_muscle.name, favourite=favourite)
 
     async def create_bulk(self, data: ExerciseBulkCreate) -> list[ExerciseResponse]:
         created: list[ExerciseResponse] = []

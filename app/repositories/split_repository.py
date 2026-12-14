@@ -4,7 +4,7 @@ from uuid import uuid4
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.db.models import Exercise, Muscle, SplitMuscle, WorkoutExercise, WorkoutSession
+from app.db.models import Exercise, Muscle, SplitDefaultExercise, SplitMuscle, WorkoutExercise, WorkoutSession
 from app.db.models.splits import Split
 
 
@@ -70,10 +70,40 @@ class SplitRepository:
         for muscle in muscles:
             self.add_split_muscle(split_id, muscle.muscle_id, muscle.nr_of_exercises)
 
-    def update(self, split, name: str, pic: str | None, muscles):
+    def replace_default_exercises(self, split, exercise_ids) -> None:
+        split.default_exercises = [
+            SplitDefaultExercise(position=position, exercise_id=exercise_id)
+            for position, exercise_id in enumerate(exercise_ids)
+        ]
+        self.session.flush()
+
+    def list_default_exercise_ids(self, split_id) -> list:
+        """Default exercises of a split in order, skipping any that no longer exist."""
+        rows = (
+            self.session.query(SplitDefaultExercise.exercise_id)
+            .join(Exercise, Exercise.id == SplitDefaultExercise.exercise_id)
+            .filter(SplitDefaultExercise.split_id == split_id)
+            .order_by(SplitDefaultExercise.position)
+            .all()
+        )
+        return [row[0] for row in rows]
+
+    def list_existing_exercise_ids(self, exercise_ids) -> set:
+        if not exercise_ids:
+            return set()
+        rows = self.session.query(Exercise.id).filter(Exercise.id.in_(list(exercise_ids))).all()
+        return {row[0] for row in rows}
+
+    def update(self, split, name: str, pic: str | None, muscles, default_exercise_ids=None):
         split.name = name
         split.pic = pic
         self.replace_split_muscles(split.id, muscles)
+        if default_exercise_ids is not None:
+            # Flush the delete of the old rows before inserting the new ones,
+            # so a reordered list does not collide on (split_id, position).
+            split.default_exercises = []
+            self.session.flush()
+            self.replace_default_exercises(split, default_exercise_ids)
         self.session.commit()
         self.session.refresh(split)
         return split

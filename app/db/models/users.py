@@ -1,5 +1,6 @@
 import uuid
-from sqlalchemy import Column, DateTime, LargeBinary, String
+from sqlalchemy import Column, DateTime, Integer, LargeBinary, String, text
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 from app.db.database import Base
@@ -19,6 +20,7 @@ class User(Base):
     password_hash = Column(String, nullable=False)
     refresh_token_hash = Column(String, nullable=True)
     refresh_token_expires_at = Column(DateTime(timezone=True), nullable=True)
+    rest_weekdays = Column(ARRAY(Integer), nullable=False, default=list, server_default=text("'{}'"))
 
     workout_sessions = relationship("WorkoutSession", back_populates="user", cascade="all, delete-orphan")
     splits = relationship("Split", back_populates="user", cascade="all, delete-orphan")

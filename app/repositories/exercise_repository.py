@@ -1,9 +1,11 @@
 from uuid import uuid4
 
+from sqlalchemy import and_, exists
 from sqlalchemy.orm import Session
 
 from app.db.models.exercises import Exercise
 from app.db.models.exercise_secondary_muscles import ExerciseSecondaryMuscle
+from app.db.models.user_favourite_exercise import UserFavoriteExercise
 
 
 class ExerciseRepository:
@@ -12,6 +14,25 @@ class ExerciseRepository:
 
     def list_all(self) -> list[Exercise]:
         return self.session.query(Exercise).all()
+
+    def list_with_favourite(self, user_id, muscle_id=None) -> list[tuple[Exercise, bool]]:
+        """Exercises paired with whether `user_id` likes them, in a single query."""
+        if user_id is None:
+            query = self.session.query(Exercise)
+            if muscle_id is not None:
+                query = query.filter(Exercise.muscle_id == muscle_id)
+            return [(exercise, False) for exercise in query.all()]
+
+        favourite = exists().where(
+            and_(
+                UserFavoriteExercise.exercise_id == Exercise.id,
+                UserFavoriteExercise.user_id == user_id,
+            )
+        ).label("favourite")
+        query = self.session.query(Exercise, favourite)
+        if muscle_id is not None:
+            query = query.filter(Exercise.muscle_id == muscle_id)
+        return [(exercise, bool(is_favourite)) for exercise, is_favourite in query.all()]
 
     def get_by_id(self, exercise_id):
         return self.session.query(Exercise).filter_by(id=exercise_id).first()

@@ -1,6 +1,8 @@
 from uuid import UUID
 
-from pydantic import BaseModel
+from typing import Annotated
+
+from pydantic import BaseModel, Field, StrictInt
 
 
 class UserResponse(BaseModel):
@@ -12,4 +14,13 @@ class UserResponse(BaseModel):
 
 class AuthenticatedUser(UserResponse):
     pass
+
+
+class RestDaysResponse(BaseModel):
+    dates: list[str]
+    weekdays: list[int]
+
+
+class RestWeekdaysUpdate(BaseModel):
+    weekdays: list[Annotated[StrictInt, Field(ge=0, le=6)]]
 

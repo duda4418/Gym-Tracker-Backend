@@ -28,9 +28,20 @@ class WorkoutRepository:
             .first()
         )
 
-    def create_session(self, user_id, split_id) -> WorkoutSession:
+    def create_session(self, user_id, split_id, exercise_ids=()) -> WorkoutSession:
         workout_session = WorkoutSession(id=uuid4(), user_id=user_id, split_id=split_id)
         self.session.add(workout_session)
+        self.session.flush()
+        for order_index, exercise_id in enumerate(exercise_ids):
+            self.session.add(
+                WorkoutExercise(
+                    id=uuid4(),
+                    workout_session_id=workout_session.id,
+                    exercise_id=exercise_id,
+                    order_index=order_index,
+                    superset_group_id=None,
+                )
+            )
         self._commit_and_refresh(workout_session)
         return workout_session
 

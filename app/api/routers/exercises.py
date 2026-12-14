@@ -23,7 +23,7 @@ async def get_exercises(
 ):
     if muscle_id is not None:
         return await exercise_service.list_exercises_by_muscle(muscle_id, current_user.id)
-    return await exercise_service.list_exercises()
+    return await exercise_service.list_exercises(current_user.id)
 
 
 @exercises_router.get("/exercises/{exercise_id}/history", response_model=list[ExerciseHistoryResponse])
@@ -62,9 +62,10 @@ async def create_exercise(data: ExerciseCreate, exercise_service: ExerciseServic
 async def update_exercise(
     exercise_id: UUID,
     data: ExerciseUpdate,
+    current_user: AuthenticatedUser = Depends(get_current_user),
     exercise_service: ExerciseService = Depends(get_exercise_service),
 ):
-    return await exercise_service.update_exercise(exercise_id, data)
+    return await exercise_service.update_exercise(exercise_id, data, current_user.id)
 
 
 @exercises_router.post("/exercises/bulk", response_model=List[ExerciseResponse], status_code=201)

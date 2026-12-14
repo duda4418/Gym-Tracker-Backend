@@ -25,22 +25,14 @@ class FavoriteService:
         if not exercise:
             raise HTTPException(status_code=404, detail="Exercise not found")
 
-        existing = self.favorite_repo.get_by_user_and_exercise(user.id, exercise_id)
-        if existing:
-            raise HTTPException(status_code=409, detail="Exercise is already in favorites")
-
-        self.favorite_repo.create(user.id, exercise_id)
+        self.favorite_repo.add(user.id, exercise_id)
 
     async def remove_favorite(self, user_id, exercise_id):
         user = self.user_repo.get_by_id(user_id)
         if not user:
             raise HTTPException(status_code=404, detail="User not found in database")
 
-        favorite = self.favorite_repo.get_by_user_and_exercise(user.id, exercise_id)
-        if not favorite:
-            raise HTTPException(status_code=404, detail="Favorite not found")
-
-        self.favorite_repo.delete(favorite)
+        self.favorite_repo.remove(user.id, exercise_id)
 
     async def get_favorites(self, user_id):
         user = self.user_repo.get_by_id(user_id)
@@ -48,4 +40,4 @@ class FavoriteService:
             raise HTTPException(status_code=404, detail="User not found in database")
 
         favorites = self.favorite_repo.list_for_user(user.id)
-        return {"favorite_exercises": [fav.exercise_id for fav in favorites]}
+        return [fav.exercise_id for fav in favorites]

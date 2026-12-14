@@ -8,3 +8,5 @@ from app.db.models.workout_sets import WorkoutSet
 from app.db.models.users import User
 from app.db.models.exercise_secondary_muscles import ExerciseSecondaryMuscle
 from app.db.models.user_favourite_exercise import UserFavoriteExercise
+from app.db.models.split_default_exercise import SplitDefaultExercise
+from app.db.models.user_rest_date import UserRestDate

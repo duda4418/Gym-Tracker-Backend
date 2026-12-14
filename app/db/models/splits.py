@@ -16,4 +16,11 @@ class Split(Base):
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
 
     muscles = relationship("SplitMuscle", back_populates="split", cascade="all, delete-orphan")
+    default_exercises = relationship(
+        "SplitDefaultExercise",
+        back_populates="split",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="SplitDefaultExercise.position",
+    )
     user = relationship("User", back_populates="splits")

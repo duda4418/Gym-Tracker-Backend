@@ -1,9 +1,10 @@
 from fastapi import APIRouter, Depends, File, Response, UploadFile
 
-from app.api.dependencies import get_current_user, get_profile_service, get_qr_service
-from app.schemas.users import AuthenticatedUser
+from app.api.dependencies import get_current_user, get_profile_service, get_qr_service, get_rest_day_service
+from app.schemas.users import AuthenticatedUser, RestDaysResponse, RestWeekdaysUpdate
 from app.services.profile_service import ProfileService
 from app.services.qr_service import QRService
+from app.services.rest_day_service import RestDayService
 
 qrcode_router = APIRouter(tags=["QR Codes"], dependencies=[Depends(get_current_user)])
 
@@ -75,3 +76,40 @@ async def delete_profile_picture(
     profile_service: ProfileService = Depends(get_profile_service),
 ):
     return await profile_service.delete_profile_picture(current_user.id)
+
+
+@qrcode_router.get("/users/rest-days", response_model=RestDaysResponse)
+async def get_rest_days(
+    current_user: AuthenticatedUser = Depends(get_current_user),
+    rest_day_service: RestDayService = Depends(get_rest_day_service),
+):
+    return await rest_day_service.get_rest_days(current_user.id)
+
+
+@qrcode_router.put("/users/rest-days/{rest_date}", status_code=204)
+async def add_rest_day(
+    rest_date: str,
+    current_user: AuthenticatedUser = Depends(get_current_user),
+    rest_day_service: RestDayService = Depends(get_rest_day_service),
+):
+    await rest_day_service.add_rest_date(current_user.id, rest_date)
+    return Response(status_code=204)
+
+
+@qrcode_router.delete("/users/rest-days/{rest_date}", status_code=204)
+async def remove_rest_day(
+    rest_date: str,
+    current_user: AuthenticatedUser = Depends(get_current_user),
+    rest_day_service: RestDayService = Depends(get_rest_day_service),
+):
+    await rest_day_service.remove_rest_date(current_user.id, rest_date)
+    return Response(status_code=204)
+
+
+@qrcode_router.put("/users/rest-weekdays", response_model=RestDaysResponse)
+async def set_rest_weekdays(
+    data: RestWeekdaysUpdate,
+    current_user: AuthenticatedUser = Depends(get_current_user),
+    rest_day_service: RestDayService = Depends(get_rest_day_service),
+):
+    return await rest_day_service.set_rest_weekdays(current_user.id, data.weekdays)

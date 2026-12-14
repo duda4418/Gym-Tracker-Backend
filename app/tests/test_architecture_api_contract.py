@@ -80,6 +80,7 @@ def test_split_detail_and_update_routes(client):
         "name": "Push Day",
         "pic": None,
         "muscles": [{"muscle_id": str(muscle_id), "nr_of_exercises": 3}],
+        "default_exercise_ids": [],
     }
     update_response = client.put(
         f"/splits/{split_id}",

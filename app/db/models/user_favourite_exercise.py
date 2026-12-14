@@ -1,4 +1,4 @@
-from sqlalchemy import Column, ForeignKey
+from sqlalchemy import Column, ForeignKey, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 import uuid
@@ -6,6 +6,9 @@ from app.db.database import Base
 
 class UserFavoriteExercise(Base):
     __tablename__ = "user_favorite_exercises"
+    __table_args__ = (
+        UniqueConstraint("user_id", "exercise_id", name="uq_user_favorite_exercise"),
+    )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)

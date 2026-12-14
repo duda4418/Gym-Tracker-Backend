@@ -73,9 +73,13 @@ class WorkoutService:
 
     async def create_session(self, user_id, data) -> WorkoutSessionResponse:
         user = self._require_user(user_id)
-        if data.split_id is not None and not self.split_repo.get_for_user(data.split_id, user.id):
-            raise HTTPException(status_code=404, detail="Split not found")
-        workout_session = self.workout_repo.create_session(user.id, data.split_id)
+        exercise_ids = []
+        if data.split_id is not None:
+            split = self.split_repo.get_for_user(data.split_id, user.id)
+            if not split:
+                raise HTTPException(status_code=404, detail="Split not found")
+            exercise_ids = self.split_repo.list_default_exercise_ids(split.id)
+        workout_session = self.workout_repo.create_session(user.id, data.split_id, exercise_ids)
         return self._session_response(workout_session)
 
     async def list_sessions(self, user_id, limit: int, before: datetime | None) -> list[WorkoutSessionSummaryResponse]:

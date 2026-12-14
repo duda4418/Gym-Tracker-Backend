@@ -23,7 +23,9 @@ class ExerciseUpdate(BaseModel):
     equipment: str | None = None
     exercise_type: ExerciseType | None = None
     rest_time: int | None = Field(default=None, ge=0)
+    # Both spellings set the caller's own like; neither changes the exercise for others.
     favourite: bool | None = None
+    favorite: bool | None = None
     muscle_id: UUID | None = None
     secondary_muscles: list[UUID] | None = None
 

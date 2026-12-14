@@ -40,7 +40,7 @@ def test_get_exercises(client):
     muscle_id = uuid4()
 
     class Service:
-        async def list_exercises(self):
+        async def list_exercises(self, user_id):
             return [
                 {
                     "id": str(uuid4()),
@@ -128,7 +128,7 @@ def test_update_exercise(client):
     muscle_id = uuid4()
 
     class Service:
-        async def update_exercise(self, requested_id, data):
+        async def update_exercise(self, requested_id, data, user_id):
             assert requested_id == exercise_id
             assert data.name == "Incline Dumbbell Press"
             assert data.exercise_type == "weighted"

@@ -16,6 +16,7 @@ class SplitCreate(BaseModel):
     name: str = Field(min_length=1)
     pic: str | None = None
     muscles: list[SplitMuscleCreate]
+    default_exercise_ids: list[UUID] = Field(default_factory=list)
 
     @property
     def muscle_ids(self) -> list[UUID]:
@@ -27,3 +28,4 @@ class SplitResponse(BaseModel):
     name: str
     pic: str | None
     muscles: list[SplitMuscleResponse]
+    default_exercise_ids: list[UUID] = Field(default_factory=list)
