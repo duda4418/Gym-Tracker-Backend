@@ -1,7 +1,7 @@
 """add rest days, split default exercises and unique favorites
 
 Revision ID: b5f1c7e2a9d4
-Revises: c8e4a6d1f3b7
+Revises: b1c2d3e4f5a6
 Create Date: 2026-12-14 00:00:00.000000
 
 """
@@ -13,7 +13,7 @@ from sqlalchemy.dialects import postgresql
 
 
 revision: str = "b5f1c7e2a9d4"
-down_revision: Union[str, Sequence[str], None] = "c8e4a6d1f3b7"
+down_revision: Union[str, Sequence[str], None] = "b1c2d3e4f5a6"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

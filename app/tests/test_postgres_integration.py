@@ -276,3 +276,32 @@ def test_workout_history_paging_accepts_limit_100(client, make_user):
     act_as(client, make_user())
     assert client.get("/workouts?limit=100").status_code == 200
     assert client.get("/workouts?limit=100&before=2026-01-01T00:00:00Z").json() == []
+
+
+# ---------- membership ----------
+
+
+def test_membership_payments_keep_history(client, make_user):
+    user_a, user_b = make_user(), make_user()
+    act_as(client, user_a)
+
+    assert client.get("/users/membership").json() is None
+    assert client.delete("/users/membership").status_code == 204  # nothing logged yet
+
+    first = client.post("/users/membership", json={"paid_at": "2026-06-08"})
+    assert first.status_code == 201
+    assert first.json()["paid_at"] == "2026-06-08"
+    assert first.json()["expires_at"] == "2026-07-07"  # 30 days counted inclusively
+    assert set(first.json()) == {"id", "user_id", "paid_at", "expires_at", "created_at"}
+
+    client.post("/users/membership", json={"paid_at": "2026-08-04"})
+    assert client.get("/users/membership").json()["expires_at"] == "2026-09-02"
+
+    act_as(client, user_b)
+    assert client.get("/users/membership").json() is None
+
+    act_as(client, user_a)
+    assert client.delete("/users/membership").status_code == 204
+    assert client.get("/users/membership").json()["paid_at"] == "2026-06-08"  # earlier payment kept
+
+    assert client.post("/users/membership", json={"paid_at": "not-a-date"}).status_code == 400

@@ -1,8 +1,9 @@
 from uuid import UUID
 
+from datetime import date, datetime
 from typing import Annotated
 
-from pydantic import BaseModel, Field, StrictInt
+from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
 
 class UserResponse(BaseModel):
@@ -24,3 +25,17 @@ class RestDaysResponse(BaseModel):
 class RestWeekdaysUpdate(BaseModel):
     weekdays: list[Annotated[StrictInt, Field(ge=0, le=6)]]
 
+
+
+class MembershipPaymentCreate(BaseModel):
+    paid_at: date
+
+
+class MembershipPaymentResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    user_id: UUID
+    paid_at: date
+    expires_at: date
+    created_at: datetime

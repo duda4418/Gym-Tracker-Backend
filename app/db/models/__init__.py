@@ -10,3 +10,4 @@ from app.db.models.exercise_secondary_muscles import ExerciseSecondaryMuscle
 from app.db.models.user_favourite_exercise import UserFavoriteExercise
 from app.db.models.split_default_exercise import SplitDefaultExercise
 from app.db.models.user_rest_date import UserRestDate
+from app.db.models.membership_payment import MembershipPayment

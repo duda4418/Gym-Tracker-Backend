@@ -1,7 +1,20 @@
 from fastapi import APIRouter, Depends, File, Response, UploadFile
 
-from app.api.dependencies import get_current_user, get_profile_service, get_qr_service, get_rest_day_service
-from app.schemas.users import AuthenticatedUser, RestDaysResponse, RestWeekdaysUpdate
+from app.api.dependencies import (
+    get_current_user,
+    get_membership_service,
+    get_profile_service,
+    get_qr_service,
+    get_rest_day_service,
+)
+from app.schemas.users import (
+    AuthenticatedUser,
+    MembershipPaymentCreate,
+    MembershipPaymentResponse,
+    RestDaysResponse,
+    RestWeekdaysUpdate,
+)
+from app.services.membership_service import MembershipService
 from app.services.profile_service import ProfileService
 from app.services.qr_service import QRService
 from app.services.rest_day_service import RestDayService
@@ -113,3 +126,29 @@ async def set_rest_weekdays(
     rest_day_service: RestDayService = Depends(get_rest_day_service),
 ):
     return await rest_day_service.set_rest_weekdays(current_user.id, data.weekdays)
+
+
+@qrcode_router.get("/users/membership", response_model=MembershipPaymentResponse | None)
+async def get_membership_payment(
+    current_user: AuthenticatedUser = Depends(get_current_user),
+    membership_service: MembershipService = Depends(get_membership_service),
+):
+    return await membership_service.get_membership(current_user.id)
+
+
+@qrcode_router.post("/users/membership", response_model=MembershipPaymentResponse, status_code=201)
+async def log_membership_payment(
+    data: MembershipPaymentCreate,
+    current_user: AuthenticatedUser = Depends(get_current_user),
+    membership_service: MembershipService = Depends(get_membership_service),
+):
+    return await membership_service.log_payment(current_user.id, data.paid_at)
+
+
+@qrcode_router.delete("/users/membership", status_code=204)
+async def delete_membership_payment(
+    current_user: AuthenticatedUser = Depends(get_current_user),
+    membership_service: MembershipService = Depends(get_membership_service),
+):
+    await membership_service.delete_latest_payment(current_user.id)
+    return Response(status_code=204)

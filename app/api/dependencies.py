@@ -6,6 +6,7 @@ from app.db.session import get_db_session
 from app.repositories.auth_repository import AuthRepository
 from app.repositories.exercise_repository import ExerciseRepository
 from app.repositories.favorite_repository import FavoriteRepository
+from app.repositories.membership_repository import MembershipRepository
 from app.repositories.muscle_repository import MuscleRepository
 from app.repositories.qr_repository import QRRepository
 from app.repositories.rest_day_repository import RestDayRepository
@@ -16,6 +17,7 @@ from app.schemas.users import AuthenticatedUser
 from app.services.auth_service import AuthService
 from app.services.exercise_service import ExerciseService
 from app.services.favorite_service import FavoriteService
+from app.services.membership_service import MembershipService
 from app.services.muscle_service import MuscleService
 from app.services.profile_service import ProfileService
 from app.services.qr_service import QRService
@@ -76,6 +78,10 @@ def get_favorite_service(session: Session = Depends(get_db_session)) -> Favorite
 
 def get_qr_service(session: Session = Depends(get_db_session)) -> QRService:
     return QRService(QRRepository(session))
+
+
+def get_membership_service(session: Session = Depends(get_db_session)) -> MembershipService:
+    return MembershipService(MembershipRepository(session))
 
 
 def get_rest_day_service(session: Session = Depends(get_db_session)) -> RestDayService:
