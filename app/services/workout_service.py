@@ -1,12 +1,14 @@
 from datetime import datetime, timezone
 
 from fastapi import HTTPException
+from fastapi.exceptions import RequestValidationError
 
 from app.repositories.exercise_repository import ExerciseRepository
 from app.repositories.split_repository import SplitRepository
 from app.repositories.user_repository import UserRepository
 from app.repositories.workout_repository import WorkoutRepository
 from app.schemas.workouts import (
+    CARDIO_SET_COLUMNS,
     ExerciseHistoryResponse,
     ExerciseHistorySetResponse,
     LastSetResponse,
@@ -15,6 +17,51 @@ from app.schemas.workouts import (
     WorkoutSessionSummaryResponse,
     WorkoutSetResponse,
 )
+from app.utils.enums.exercises import CARDIO_FIELD_COLUMNS, CardioField
+from app.utils.enums.workouts import InclineUnit
+
+
+def _invalid(message: str) -> RequestValidationError:
+    """The API's usual 400 VALIDATION_ERROR, for rules that need the stored set or exercise."""
+    return RequestValidationError([{"type": "value_error", "loc": ("body",), "msg": message, "input": None}])
+
+
+def _apply_cardio_rules(cardio_fields, stored: dict, changes: dict) -> None:
+    """Validate a set write against its exercise and keep duration_seconds and actual_reps in step.
+
+    `stored` is the set as saved (empty for a new set); `changes` holds the fields the request sent and
+    is updated in place with anything this adds. The checks run on the set as it will be saved.
+    """
+    if cardio_fields is None:
+        sent = [column for column in CARDIO_SET_COLUMNS if {**stored, **changes}.get(column) is not None]
+        if sent:
+            raise _invalid(f"{sent[0]} is only accepted for cardio exercises")
+        return
+
+    if changes.get("incline_unit") is not None:
+        changes["incline_unit"] = InclineUnit(changes["incline_unit"]).value
+    if "duration_seconds" in changes:
+        # The frontend sends only duration_seconds; existing reads use actual_reps, so mirror it there.
+        changes["actual_reps"] = changes["duration_seconds"]
+    elif "actual_reps" in changes and stored.get("duration_seconds") is not None:
+        # An older client edited the seconds through actual_reps: keep the duration it set earlier in step.
+        reps = changes["actual_reps"]
+        changes["duration_seconds"] = reps if reps else None
+
+    merged = {**stored, **changes}
+
+    allowed = {"duration_seconds"}
+    for field in cardio_fields:
+        allowed.update(CARDIO_FIELD_COLUMNS[CardioField(field)])
+    for column in CARDIO_SET_COLUMNS:
+        if column not in allowed and merged.get(column) is not None:
+            raise _invalid(f"{column} is not tracked for this exercise")
+
+    if (merged.get("incline_value") is None) != (merged.get("incline_unit") is None):
+        raise _invalid("incline_value and incline_unit must be sent together")
+
+    if merged.get("completed") and not ((merged.get("duration_seconds") or 0) > 0 or (merged.get("actual_reps") or 0) > 0):
+        raise _invalid("A completed cardio set needs duration_seconds")
 
 
 class WorkoutService:
@@ -155,6 +202,10 @@ class WorkoutService:
         if self.workout_repo.set_number_exists(workout_exercise_id, data.set_number):
             raise HTTPException(status_code=409, detail="set_number is already used for this exercise")
         values = data.model_dump()
+        changes = data.model_dump(exclude_unset=True)
+        defaults = {key: value for key, value in values.items() if key not in changes}
+        _apply_cardio_rules(workout_exercise.exercise.cardio_fields, defaults, changes)
+        values.update(changes)
         values["completed_at"] = datetime.now(timezone.utc) if data.completed else None
         return self._set_response(self.workout_repo.create_set(workout_exercise_id, values))
 
@@ -172,6 +223,11 @@ class WorkoutService:
             workout_set.workout_exercise_id, set_number, workout_set.id
         ):
             raise HTTPException(status_code=409, detail="set_number is already used for this exercise")
+        stored = {
+            column: getattr(workout_set, column)
+            for column in (*CARDIO_SET_COLUMNS, "actual_reps", "completed")
+        }
+        _apply_cardio_rules(workout_set.workout_exercise.exercise.cardio_fields, stored, changes)
         if "completed" in changes:
             changes["completed_at"] = datetime.now(timezone.utc) if changes["completed"] else None
         return self._set_response(self.workout_repo.update_set(workout_set, changes))

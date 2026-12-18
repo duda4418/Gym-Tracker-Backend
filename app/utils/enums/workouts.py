@@ -6,3 +6,7 @@ class SetType(str, Enum):
     WARMUP = "warmup"
     DROP = "drop"
     FAILURE = "failure"
+
+class InclineUnit(str, Enum):
+    PERCENT = "percent"
+    DEGREES = "degrees"

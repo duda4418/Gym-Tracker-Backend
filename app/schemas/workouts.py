@@ -3,7 +3,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.utils.enums.workouts import SetType
+from app.utils.enums.workouts import InclineUnit, SetType
 
 
 class WorkoutSessionCreate(BaseModel):
@@ -35,7 +35,42 @@ class SupersetResponse(BaseModel):
     superset_group_id: int
 
 
-class WorkoutSetCreate(BaseModel):
+class CardioSetInput(BaseModel):
+    """Cardio metrics a set request may carry. Null clears a value; 0 is a real value."""
+
+    duration_seconds: int | None = Field(default=None, gt=0)
+    incline_value: float | None = Field(default=None, ge=0)
+    incline_unit: InclineUnit | None = None
+    speed_kmh: float | None = Field(default=None, ge=0)
+    distance_m: float | None = Field(default=None, ge=0)
+    elevation_gain_m: float | None = Field(default=None, ge=0)
+    resistance: float | None = Field(default=None, ge=0)
+    level: float | None = Field(default=None, ge=0)
+    cadence_rpm: int | None = Field(default=None, ge=0)
+    floors: int | None = Field(default=None, ge=0)
+    steps: int | None = Field(default=None, ge=0)
+    jumps: int | None = Field(default=None, ge=0)
+
+
+class CardioSetOutput(BaseModel):
+    duration_seconds: int | None = None
+    incline_value: float | None = None
+    incline_unit: InclineUnit | None = None
+    speed_kmh: float | None = None
+    distance_m: float | None = None
+    elevation_gain_m: float | None = None
+    resistance: float | None = None
+    level: float | None = None
+    cadence_rpm: int | None = None
+    floors: int | None = None
+    steps: int | None = None
+    jumps: int | None = None
+
+
+CARDIO_SET_COLUMNS = tuple(CardioSetInput.model_fields)
+
+
+class WorkoutSetCreate(CardioSetInput):
     set_number: int = Field(ge=1)
     set_type: SetType = SetType.STANDARD
     target_weight: float | None = Field(default=None, ge=0)
@@ -47,7 +82,7 @@ class WorkoutSetCreate(BaseModel):
     completed: bool = False
 
 
-class WorkoutSetUpdate(BaseModel):
+class WorkoutSetUpdate(CardioSetInput):
     set_number: int | None = Field(default=None, ge=1)
     set_type: SetType | None = None
     target_weight: float | None = Field(default=None, ge=0)
@@ -59,7 +94,7 @@ class WorkoutSetUpdate(BaseModel):
     completed: bool | None = None
 
 
-class WorkoutSetResponse(BaseModel):
+class WorkoutSetResponse(CardioSetOutput):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
@@ -99,7 +134,7 @@ class WorkoutSessionResponse(WorkoutSessionSummaryResponse):
     exercises: list[WorkoutExerciseResponse]
 
 
-class ExerciseHistorySetResponse(BaseModel):
+class ExerciseHistorySetResponse(CardioSetOutput):
     set_number: int
     set_type: SetType
     actual_weight: float | None

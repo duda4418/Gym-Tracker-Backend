@@ -50,6 +50,7 @@ class ExerciseService:
             favourite=favourite,
             primary_muscle=primary_muscle_name,
             secondary_muscles=secondary_names,
+            cardio_fields=getattr(exercise, "cardio_fields", None),
         )
 
     async def list_exercises(self, user_id=None) -> list[ExerciseResponse]:

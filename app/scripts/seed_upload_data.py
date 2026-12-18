@@ -79,6 +79,7 @@ class ExerciseSeed:
     catalog_type: str | None = None
     thumbnail_url: str | None = None
     video_url: str | None = None
+    cardio_fields: list[str] | None = None
 
 
 @dataclass(frozen=True)
@@ -277,6 +278,7 @@ def load_exercise_catalog(
                 secondary_muscles=[name for name in secondary_muscles if name is not None],
                 catalog_id=item.get("id") if is_external_catalog else None,
                 catalog_type=item.get("type") if is_external_catalog else None,
+                cardio_fields=item.get("cardio_fields"),
             )
         )
 
@@ -431,6 +433,7 @@ def _upsert_exercise(
             tips=exercise_seed.tips,
             equipment=exercise_seed.equipment,
             exercise_type=_exercise_type(exercise_seed.catalog_type),
+            cardio_fields=exercise_seed.cardio_fields,
             rest_time=_catalog_rest_time(exercise_seed.name, exercise_seed.primary_muscle),
             favourite=exercise_seed.favourite,
             muscle_id=primary_muscle.id,
@@ -459,6 +462,8 @@ def _upsert_exercise(
     exercise.thumbnail_url = exercise_seed.thumbnail_url
     exercise.video_url = exercise_seed.video_url
     exercise.equipment = exercise_seed.equipment
+    # The catalog is the only source of cardio_fields: the API does not let users change it.
+    exercise.cardio_fields = exercise_seed.cardio_fields
     # Keep a type that was already set (it may have been changed by hand); only fill it in when missing.
     if exercise.exercise_type not in {item.value for item in ExerciseType}:
         exercise.exercise_type = _exercise_type(exercise_seed.catalog_type)

@@ -2,7 +2,7 @@ from uuid import UUID
 from typing import List, Optional
 from pydantic import BaseModel, Field
 
-from app.utils.enums.exercises import ExerciseType
+from app.utils.enums.exercises import CardioField, ExerciseType
 
 class ExerciseCreate(BaseModel):
     name: str
@@ -45,6 +45,8 @@ class ExerciseResponse(BaseModel):
     favourite: bool
     primary_muscle: str  # ✅ Returns primary muscle name
     secondary_muscles: List[str]  # ✅ Returns secondary muscle names
+    # Read-only: ordered cardio metric keys ([] = time only); null for non-cardio exercises.
+    cardio_fields: list[CardioField] | None = None
 
 class ExerciseBulkCreate(BaseModel):
     exercises: List[ExerciseCreate]  # ✅ Accepts a list of exercises
